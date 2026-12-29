@@ -58,7 +58,9 @@ def members(request):
     ...
 ```
 
-The decorators work on sync and async views. For a class-based view, wrap it in `urls.py`: `path("shop/", block_countries(["AQ"])(ShopView.as_view()))`.
+The decorators work on sync and async views. For a class-based view, wrap it in `urls.py`: `path("shop/", block_countries(["AQ"])(ShopView.as_view()))`. Use that form for async class-based views: with `method_decorator` on an async view's `dispatch`, a visitor who should be refused gets a 500 instead.
+
+The package ships type hints. For a checked setting, write `IPWHO: IPWhoSettings = {...}` (`from ipwho_django import IPWhoSettings`). Type checkers don't know that Django's `HttpRequest` has `ipwho`, so they may flag `request.ipwho`.
 
 ## What `request.ipwho` holds
 
@@ -133,7 +135,7 @@ The guide to [a visitor's real IP address](https://www.ipwho.org/guides/get-visi
 
 ## Lookups and caching
 
-Each new visitor address uses one lookup (IPv6 addresses in the same /64 share one). The answer is kept in memory for 24 hours, and requests that arrive together share one lookup. A restart empties the cache, and each process keeps its own. Bots have IP addresses too, so count their traffic when you choose a plan.
+Each new visitor address uses one lookup (IPv6 addresses in the same /64 share one). The answer is kept in memory for 24 hours, and requests that arrive together share one lookup. At most 100 calls to the API can be in progress in one process: if that many are stuck (a DNS fault, say), further new addresses get `network_error` without a call until one returns. A restart empties the cache, and each process keeps its own. Bots have IP addresses too, so count their traffic when you choose a plan.
 
 ## Options
 

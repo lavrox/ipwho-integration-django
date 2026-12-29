@@ -1,9 +1,13 @@
 """Sets `request.ipwho`. Add it to MIDDLEWARE and configure it with the IPWHO
 setting; see the README for the keys."""
 
+from typing import Any, Callable, Dict
+
 from asgiref.sync import iscoroutinefunction
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+from django.http import HttpRequest
+from django.http.response import HttpResponseBase
 from django.utils.module_loading import import_string
 
 from ._core import Client, CountryRule, IPWho, public_ip
@@ -31,7 +35,7 @@ _OTHER_SETTINGS = {
 _FUNCTIONS = ("ON_ERROR", "TRANSPORT", "GET_IP", "SKIP", "ON_BLOCK")
 
 
-def _read_settings():
+def _read_settings() -> Dict[str, Any]:
     config = getattr(settings, "IPWHO", {})
     if not isinstance(config, dict):
         raise ImproperlyConfigured("ipwho: the IPWHO setting must be a dictionary")
@@ -54,7 +58,7 @@ class IPWhoMiddleware:
     """Looks up the visitor's IP address. It never fails the request: if there is
     no answer, the fields of `request.ipwho` are None and `error` says why."""
 
-    def __init__(self, get_response):
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponseBase]) -> None:
         self.get_response = get_response
         config = _read_settings()
         proxies = config.get("TRUSTED_PROXIES", 0)
@@ -81,14 +85,15 @@ class IPWhoMiddleware:
         except (TypeError, ValueError) as error:
             raise ImproperlyConfigured(str(error)) from None
 
-    def __call__(self, request):
-        request.ipwho = self._resolve(request)
+    def __call__(self, request: HttpRequest) -> HttpResponseBase:
+        info = self._resolve(request)
+        setattr(request, "ipwho", info)
         for rule in self.rules:
-            if rule.refuses(request.ipwho):
+            if rule.refuses(info):
                 return _refusal(request, rule, self.on_block)
         return self.get_response(request)
 
-    def _client_ip(self, request):
+    def _client_ip(self, request: HttpRequest) -> object:
         # Django has no setting for trusted proxies, so X-Forwarded-For is read
         # only when TRUSTED_PROXIES says how many of its entries, counted from
         # the right, were written by your own proxies.
@@ -100,7 +105,7 @@ class IPWhoMiddleware:
                     return chain[-self.trusted_proxies].strip()
         return request.META.get("REMOTE_ADDR")
 
-    def _resolve(self, request):
+    def _resolve(self, request: HttpRequest) -> IPWho:
         if self.skip is not None and self.skip(request):
             return IPWho(error="skipped")
         ip = public_ip((self.get_ip or self._client_ip)(request))

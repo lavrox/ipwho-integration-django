@@ -8,7 +8,7 @@ Notes for maintainers. To use the package, see the [README](README.md).
 python -m venv .venv && . .venv/bin/activate
 pip install -e .
 python -m unittest                # a real Django app against a stand-in API
-bash scripts/check_package.sh     # builds the package and installs the wheel (needs network for pip)
+bash scripts/check_package.sh     # builds, installs the wheel and type-checks it with mypy (needs network for pip)
 ```
 
 CI (`.github/workflows/ci.yml`) runs both on every pull request, the tests on Python 3.10 with Django 5.2 and on Python 3.15 with Django 6.1. It has no API key and makes no calls to api.ipwho.org.

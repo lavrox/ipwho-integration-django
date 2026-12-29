@@ -324,6 +324,19 @@ class CountryRuleTest(unittest.TestCase):
         with site():
             self.assertEqual(asyncio.run(ask()), [200, 403, 403, 200, 403])
 
+    def test_method_decorator_on_an_async_dispatch_fails_closed(self):
+        async def ask():
+            await AsyncClient().get("/class-async-dispatch", headers={"X-Forwarded-For": "91.0.0.1"})
+
+        with site():
+            with self.assertRaisesRegex(TypeError, "await"):  # a 500, as the README says
+                asyncio.run(ask())
+
+    def test_a_host_header_cannot_get_a_blocked_visitor_skipped(self):
+        with site(SKIP=lambda request: request.path == "/favicon.ico"):
+            response = Client().get("/blocked", headers={"X-Forwarded-For": "91.0.0.1", "Host": "x/favicon.ico?"})
+            self.assertEqual(response.status_code, 403)
+
     def test_app_wide_rules_from_settings(self):
         with site(BLOCK_COUNTRIES=["de"]) as (api, get):
             response = get("91.0.0.1")

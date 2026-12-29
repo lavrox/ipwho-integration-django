@@ -28,6 +28,13 @@ class AsyncView(View):
         return show(request)
 
 
+# The form the README says not to use.
+@method_decorator(block_countries(["DE"]), name="dispatch")
+class AsyncDispatchView(View):
+    async def get(self, request):
+        return show(request)
+
+
 urlpatterns = [
     path("", show),
     path("health", show),
@@ -40,6 +47,7 @@ urlpatterns = [
     path("lenient", allow_countries(["AU"])(block_countries(["DE"])(show))),
     path("strict", block_countries(["DE"], unknown="block")(show)),
     path("class", BlockedView.as_view()),
+    path("class-async-dispatch", AsyncDispatchView.as_view()),
     path("class-async", block_countries(["DE"])(AsyncView.as_view())),
     path("async", show_async),
     path("async-blocked", block_countries(["DE"])(show_async)),
