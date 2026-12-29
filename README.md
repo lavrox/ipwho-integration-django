@@ -123,7 +123,7 @@ Failures are logged as warnings on the `ipwho_django` logger. Set `ON_ERROR` to 
 
 ## Behind a proxy
 
-Django has no setting that says which proxies to trust, so by default the middleware looks up `REMOTE_ADDR` and ignores `X-Forwarded-For`. Behind a proxy or load balancer, set `TRUSTED_PROXIES` to the number of proxies you control; the address is then taken that many entries from the right of `X-Forwarded-For`. Too low, and every visitor looks like your proxy, so the country is unknown or wrong. Too high, and a visitor can choose their own address and get past your rules. With no proxy, leave it at 0. It assumes that visitors can't reach your app except through those proxies.
+Django has no setting that says which proxies to trust, so by default the middleware looks up `REMOTE_ADDR` and ignores `X-Forwarded-For`. Behind a proxy or load balancer, set `TRUSTED_PROXIES` to the number of proxies you control; the address is then taken that many entries from the right of `X-Forwarded-For`. Too low, and every visitor looks like your proxy: they all get no country, or the proxy's country, and no error says so. Too high, and a visitor can choose their own address and get past your rules. With no proxy, leave it at 0. It assumes that visitors can't reach your app except through those proxies.
 
 If something in front of Django already puts the visitor's address in `REMOTE_ADDR`, leave it at 0. On a host that puts the address in its own header, set `GET_IP`:
 
