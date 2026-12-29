@@ -29,8 +29,8 @@ def _is_refused(request, rule):
 
 
 def _decorator(rule, on_block):
-    if on_block is not None and not callable(on_block):
-        raise TypeError(f"{rule.name}: on_block must be a function")
+    if on_block is not None and (not callable(on_block) or iscoroutinefunction(on_block)):
+        raise TypeError(f"{rule.name}: on_block must be a plain function")
 
     def decorate(view):
         if iscoroutinefunction(view):

@@ -1,6 +1,7 @@
 """Sets `request.ipwho`. Add it to MIDDLEWARE and configure it with the IPWHO
 setting; see the README for the keys."""
 
+from asgiref.sync import iscoroutinefunction
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.module_loading import import_string
@@ -42,8 +43,10 @@ def _read_settings():
         value = config.get(name)
         if isinstance(value, str):  # a dotted path, as elsewhere in Django settings
             config[name] = value = import_string(value)
-        if value is not None and not callable(value):
-            raise ImproperlyConfigured(f"ipwho: IPWHO['{name}'] must be a function or its dotted path")
+        # An async function would return a coroutine here, which reads as true:
+        # an async SKIP would skip every request and let it past the country rules.
+        if value is not None and (not callable(value) or iscoroutinefunction(value)):
+            raise ImproperlyConfigured(f"ipwho: IPWHO['{name}'] must be a plain function or its dotted path")
     return config
 
 

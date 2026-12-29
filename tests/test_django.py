@@ -366,6 +366,16 @@ class SetupTest(unittest.TestCase):
             with self.subTest(name=name, value=value):
                 self.assert_setup_fails("(?i)ipwho", **{name: value})
 
+    def test_async_functions_are_refused_not_silently_truthy(self):
+        async def never(*args):
+            return False
+
+        for name in ("GET_IP", "SKIP", "ON_ERROR", "ON_BLOCK", "TRANSPORT"):
+            with self.subTest(name=name):
+                self.assert_setup_fails("plain function", **{name: never})
+        with self.assertRaisesRegex(TypeError, "plain function"):
+            block_countries(["DE"], on_block=never)
+
     def test_a_misspelt_setting(self):
         self.assert_setup_fails("TRUSTED_PROXY", TRUSTED_PROXY=1)
 
